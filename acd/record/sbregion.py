@@ -21,7 +21,10 @@ class SbRegionRecord:
             return
 
         if r.header.language_type == "Rung NT" or r.header.language_type == "REGION NT":
-            text = r.record_buffer.decode("utf-16-le").rstrip("\x00")
+            try:
+                text = r.record_buffer.decode("utf-16-le").rstrip("\x00")
+            except UnicodeDecodeError:
+                return
             self.text = self.replace_tag_references(text)
             self._cur.execute("INSERT INTO rungs VALUES (?, ?, ?)", (r.header.identifier, self.text, ""))
         elif r.header.language_type == "REGION AST":
@@ -49,7 +52,10 @@ class SbRegionRecord:
         r = FafaSbregions.from_bytes(dat_record.record.record_buffer)
         if r.header.language_type not in ("Rung NT", "REGION NT"):
             return None
-        text = r.record_buffer.decode("utf-16-le").rstrip("\x00")
+        try:
+            text = r.record_buffer.decode("utf-16-le").rstrip("\x00")
+        except UnicodeDecodeError:
+            return None
         for tag in re.findall("@[A-Za-z0-9]*@", text):
             tag_id = int(tag[1:-1], 16)
             name = name_lookup.get(tag_id)
